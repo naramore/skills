@@ -1,0 +1,47 @@
+{
+ "skill_name": "slop-manifesto",
+ "trigger": {
+  "positive": [
+   {
+    "prompt": "Is this slop?",
+    "top_k": 3
+   },
+   {
+    "prompt": "How does pstack guard against AI slop?",
+    "top_k": 3
+   },
+   {
+    "prompt": "Someone linked the slop manifesto. Which of its points do we actually follow?",
+    "top_k": 3
+   },
+   {
+    "prompt": "This PR looks like unreviewed AI output.",
+    "top_k": 3
+   }
+  ],
+  "negative": [
+   {
+    "prompt": "Lower my bdoc's slop score."
+   },
+   {
+    "prompt": "Remove the em dashes and AI phrasing from this email."
+   },
+   {
+    "prompt": "Review this PR for bugs."
+   }
+  ]
+ },
+ "evals": [
+  {
+   "kind": "route",
+   "prompt": "A teammate says our agent PRs are slop because nobody reads them. Which resolution is that and what do we do about it?",
+   "expected_output": "Names the human-attention resolution, routes to the own-the-output reference and the opening-a-pr briefing, and says which resolutions pstack has no equivalent for, instead of restating the manifesto.",
+   "expectations": [
+    "Names the matching resolution and the pstack skill or principle that carries it.",
+    "Points to the carrying skill rather than paraphrasing the manifesto at length.",
+    "Mentions at least one resolution pstack does not carry, if the table lists any."
+   ],
+   "id": 1
+  }
+ ]
+}

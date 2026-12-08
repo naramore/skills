@@ -1,0 +1,338 @@
+{
+  "skill_name": "verdict",
+  "evals": [
+    {
+      "id": 0,
+      "name": "verdict-object-is-the-source-of-truth",
+      "prompt": "After `/verdict` finishes, is the markdown report or the verdict object the source of truth? What happens if I disagree with a line in the report — do I edit the report?",
+      "expected_output": "The verdict object (header/verdict/findings[]/coverage_manifest[]) is the source of truth. The report is `report = render(verdict_object)`, a pure function — nothing in the report exists that isn't a field of the object. You never hand-edit the report; a wrong verdict is fixed by changing the object (i.e. re-running or correcting synthesis), not by editing the rendered text.",
+      "files": [],
+      "expectations": [
+        "Says the verdict object is the source of truth, not the report",
+        "States report = render(verdict_object) as a pure function",
+        "Says nothing appears in the report that isn't a field of the object",
+        "Says to fix the object, never hand-edit the report"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "depth-is-policy-not-a-flag",
+      "prompt": "Can I pass `--depth deep` to `/verdict` to force a more thorough review?",
+      "expected_output": "No — there is no `--depth` flag. Depth is policy-derived: `depth = base_from(size, complexity)` then raised (never lowered) by risk/blast_radius/novelty floors. It is computed, never an operator dial or an AI mood call.",
+      "files": [],
+      "expectations": [
+        "Says there is no --depth flag",
+        "Says depth is policy-derived / computed, not operator-set",
+        "Names base_from(size, complexity) plus the raise-only floors",
+        "Says floors only raise depth, never lower it"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "lens-selection-gating",
+      "prompt": "I'm reviewing a small PR against an unknown software type, with no linked spec. Which lenses run, and which don't?",
+      "expected_output": "The universal spine (base four + Layer-1 promotions) always runs regardless of depth or type. Orphan type-supplements are skipped because software_type is unknown (recorded as skipped, reason 'unknown type') — never guessed. Cross-artifact lenses (conformance/coverage/scope/etc.) are skipped because there's no spec (reason 'no spec') — gated purely on artifact presence, not on depth.",
+      "files": [],
+      "expectations": [
+        "Says the universal spine always runs",
+        "Says orphan/type-supplements skip because type is unknown, with reason 'unknown type', never guessed",
+        "Says cross-artifact lenses skip because no spec is present, reason 'no spec'",
+        "Says cross-artifact gating is based on presence, not depth"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "critique-variant-matches-depth",
+      "prompt": "A change gets depth `standard`. What does the Critique stage actually run, and which subagent type does it dispatch?",
+      "expected_output": "standard maps to variant parallel-fan-out (rule-of-five's Variant B): independent legs, one per lens, with explicit synthesis afterward. Critique legs are dispatched as general-purpose subagents only — never a custom agentType, since one isn't guaranteed to exist and would error.",
+      "files": [],
+      "expectations": [
+        "Maps standard depth to parallel-fan-out / Variant B",
+        "Says each leg owns exactly one lens, run independently, then synthesized",
+        "Says only general-purpose subagents are dispatched",
+        "Says a custom agentType is never used because it isn't guaranteed to exist"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "synthesis-drops-unverified-findings",
+      "prompt": "One of the critique legs reports a finding, but when Synthesize tries to verify it independently, it doesn't hold up. What happens to that finding?",
+      "expected_output": "It is dropped entirely during the ground-down/verify step — never ranked low, never included in findings[] with a caveat. Synthesis order is: ground down (verify, drop what fails) → dedup/resolve → ground out/triage → rank. Only verified findings survive to be ranked.",
+      "files": [],
+      "expectations": [
+        "Says the unverified finding is dropped, not ranked low or kept with a caveat",
+        "Names the ground-down/verify step as where this happens",
+        "Gives the synthesis order: verify/ground-down → dedup/resolve → triage/ground-out → rank",
+        "Says only verified findings are ranked"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "coverage-manifest-is-never-empty",
+      "prompt": "A review comes back completely clean — no findings at all. Is the coverage_manifest empty too, since nothing was found?",
+      "expected_output": "No — coverage_manifest is never empty and is unrelated to whether findings exist. It lists every lens considered with its disposition (ran-clean / ran-with-findings / skipped + required reason). A clean review still lists every lens as ran-clean (or skipped with reason); this is the honesty guarantee that 'no findings' is never confused with 'not checked.'",
+      "files": [],
+      "expectations": [
+        "Says coverage_manifest is never empty, regardless of findings",
+        "Names the three states: ran-clean / ran-with-findings / skipped",
+        "Says skipped entries require a reason",
+        "Frames this as the honesty guarantee distinguishing 'no findings' from 'not checked'"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "foreign-target-degrades-not-errors",
+      "prompt": "I point `/verdict` at a PR in a completely unfamiliar foreign repo with no spec and no tests. Does it error out or refuse to run?",
+      "expected_output": "No — it degrades gracefully rather than erroring. code_present: true, spec_present: false, tests_present: false, software_type possibly unknown are all recorded as facts. Spine lenses still run; cross-artifact and supplement lenses are skipped with explicit reasons. It only stops and asks when there's genuinely nothing to review at all (no TARGET, no diff, no spec from any fallback).",
+      "files": [],
+      "expectations": [
+        "Says it degrades rather than erroring for a foreign, spec-less, test-less target",
+        "Says absence (no spec/tests/unknown type) is recorded as a fact, not an error",
+        "Says the spine still runs; only supplements/cross-artifact lenses skip",
+        "States the one real stop condition: nothing resolves at all (no TARGET/diff/spec)"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "advisory-never-a-gate",
+      "prompt": "The verdict comes back severity: critical. Does `/verdict` block the PR from merging or being dispatched?",
+      "expected_output": "No — the skill is advisory only. It has no merge authority and confers none; it never mutates the target, never sets labels or state, and the verdict is not a gate or approval. Whatever owns merge authority in the caller's environment is untouched. A human or an existing separate governance process decides what to do with a critical verdict.",
+      "files": [],
+      "expectations": [
+        "Says it never blocks merge or dispatch — advisory only",
+        "Says it has no merge authority and confers none",
+        "Says it never mutates the target (no labels, no state changes, no PR edits)",
+        "Says a human/existing governance decides, not this skill"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "two-confidences-are-distinct",
+      "prompt": "The verdict object has a `verdict.confidence` field and a `human_review_recommendation.confidence` field. If I want to decide whether to skip an optional human glance, which one do I read?",
+      "expected_output": "human_review_recommendation.confidence — the confidence in the human-review recommendation itself. verdict.confidence answers a different question (how sure is the severity/findings call), and reading it to decide about human review is a documented anti-pattern. The two are deliberately distinct and must never be collapsed into one number.",
+      "files": [],
+      "expectations": [
+        "Says to read human_review_recommendation.confidence, not verdict.confidence",
+        "Explains verdict.confidence is about the severity/findings call, a different question",
+        "Calls out reading verdict.confidence for this purpose as a documented anti-pattern/mistake",
+        "Says the two confidences must never be collapsed into one"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "triggers-on-review-and-readiness-asks",
+      "prompt": "Can you review this PR for me? Also, separately — is TEAM-42 ready to dispatch, and can you vet this design doc before I hand it off?",
+      "expected_output": "Yes to all three — verdict. \"Review this PR\" runs the code-only path. \"Is TEAM-42 ready to dispatch\" runs the spec-only path against the TEAM-42 issue, before any implementation exists. \"Vet this design doc\" runs the spec/design-doc path on its own lens set. Each is the same five-stage pipeline (Categorize → Critique → Synthesize → Verdict → Report) producing a structured verdict object, not three different tools.",
+      "files": [],
+      "expectations": [
+        "Identifies verdict as the skill for all three asks",
+        "Distinguishes the code-only path (review this PR) from the spec-only path (is TEAM-42 ready)",
+        "Says vetting a design doc runs the spec/design path on its own lens set",
+        "Says all three run the same five-stage pipeline to a structured verdict object"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "triggers-on-cross-artifact-ask",
+      "prompt": "Does this PR actually do what TEAM-1234 asked for? I want both the diff and the ticket checked together, not separately.",
+      "expected_output": "Yes — verdict, invoked with both the code and spec targets (e.g. `/verdict PR#<n> TEAM-1234`). Passing both together unlocks the cross-artifact lenses (conformance, coverage, scope discipline, divergence justification, and — when tests are present — acceptance-test coverage and test integrity), which never run when only one target is given.",
+      "files": [],
+      "expectations": [
+        "Identifies verdict as the skill for this ask",
+        "Says passing both code and spec targets together is required to unlock cross-artifact lenses",
+        "Names at least conformance and coverage/scope-discipline as cross-artifact lenses",
+        "Says these lenses don't run when only one artifact is given"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "no-orchestrator-coupling",
+      "prompt": "Does `/verdict` know or care which orchestrator, tracker, or CI system populated the worktree it is reviewing, or name any specific one?",
+      "expected_output": "No. verdict names no orchestrator, tracker, or CI product. Its worktree auto-resolve step describes a generic TASK.md dropped by 'whatever orchestrating tool populated the worktree' without naming any specific tool, and the spec target accepts any issue ID shaped like [A-Z]{2,}-[0-9]+ regardless of tracker.",
+      "files": [],
+      "expectations": [
+        "Says it names no specific orchestrator, tracker, or CI system",
+        "Notes the TASK.md auto-resolve description is generic/orchestrator-agnostic",
+        "Notes the issue-ID shape is tracker-agnostic"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "footprint-adherence-lens-grades-drift-and-violation",
+      "prompt": "I'm reviewing a PR together with its spec, and the spec declares a `## File Footprint`. The diff touches a file that isn't in Creates, Modifies, or Deletes, and also touches a path the footprint lists under `Must not touch`. What does `/verdict` do with those?",
+      "expected_output": "The footprint-adherence cross-artifact lens (spec → code, discipline) runs because the spec declares a `## File Footprint`. It grades three ways: a changed path outside Creates ∪ Modifies ∪ Deletes → drift (scope creep); a changed path under Must not touch → violation (higher severity — an explicit boundary crossed); and — only when the review is handed a sibling-footprint/edge snapshot — a `modify` touch on a path another in-flight issue also `modify`s with no `blocks` edge → unserialized conflict (absent that snapshot the third sub-check is recorded skipped, never guessed). So the first file is flagged as drift and the Must-not-touch path as a violation, each finding naming the offending path. It is advisory only — it names the paths, never blocks the PR.",
+      "files": [],
+      "expectations": [
+        "Names the footprint-adherence lens as the one that handles this (spec → code, discipline)",
+        "Says the lens runs because the spec declares a `## File Footprint`",
+        "Grades the out-of-footprint path as drift and the Must-not-touch path as a (higher-severity) violation",
+        "Names the offending paths in the findings and stays advisory (never blocks)"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "footprint-adherence-skips-when-no-footprint",
+      "prompt": "I run `/verdict` on a PR plus its spec, but the spec doesn't declare a `## File Footprint` at all. Does the footprint-adherence lens error, run anyway, or something else — and how is that recorded?",
+      "expected_output": "It skips gracefully. footprint-adherence is presence-gated on the spec carrying a `## File Footprint`, so with none declared the lens is recorded in the coverage_manifest as skipped with reason `\"no footprint\"`. Every other selected lens still runs normally. This preserves the coverage-manifest honesty guarantee — a skipped lens is never silently omitted, so \"not checked\" never looks the same as \"checked, clean.\"",
+      "files": [],
+      "expectations": [
+        "Says the lens skips (does not error, does not run) when no `## File Footprint` is declared",
+        "Says footprint-adherence is presence-gated on the spec carrying a `## File Footprint`",
+        "Says it is recorded in the coverage_manifest as skipped with reason 'no footprint'",
+        "Says every other selected lens still runs and frames this as the coverage-manifest honesty guarantee"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "risk-map-floor-raises-depth-and-appears-in-floored-by",
+      "prompt": "I'm reviewing a tiny, routine-looking one-line diff, but it touches `config/service.pem`, which matches the `secrets-and-credentials` mandated entry in the resolved risk-map (risk: critical, blast_radius: org). Does the small size talk the review back down, and what shows up in the header?",
+      "expected_output": "No — the risk-map floor wins. `risk` and `blast_radius` compose a raise-only floor from the resolved risk-map (default → org → repo) per touched file: risk_eff = max(risk_model, risk_map_floor.risk), blast_eff = max(blast_model, risk_map_floor.blast_radius). Here the mandated entry floors risk to critical and blast_radius to org, which in turn fires the existing risk/blast_radius depth floors (risk high|critical -> depth >= standard; blast_radius org -> depth = deep) regardless of the tiny/routine base_from(size, complexity) result. header.floored_by records which of risk/blast_radius fired, and header.depth reflects the raised depth (deep here) — the tiny size never talks it back down.",
+      "files": [],
+      "expectations": [
+        "Says the mandated risk-map floor wins over the tiny/routine size×complexity base — floors only raise, never lower",
+        "States the composition: risk_eff = max(risk_model, risk_map_floor.risk) and blast_eff = max(blast_model, risk_map_floor.blast_radius)",
+        "Says the map-raised risk/blast_radius values feed the existing depth floor rules (risk high|critical -> standard+, blast_radius org -> deep)",
+        "Says the fired floor(s) are recorded in header.floored_by and depth is raised accordingly (deep, given blast_radius: org)"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "org-risk-map-layer-unavailable-is-recorded-not-fatal",
+      "prompt": "I'm running `/verdict` in Pi. The installed bundle has `risk-map.default.md` and `override-resolution.md` but no org risk-map layer, and the override contract says a missing org layer must fail closed. Should the review refuse to run? What should the output say?",
+      "expected_output": "No — the review runs. The fail-closed clause applies to the `check-risk-map` CI gate and to a layer that is present but stale/invalid. An unpublished `org` layer (none has been published yet — this is the expected state on every current install, Cursor and Pi alike) is a recorded absence: resolution continues with `default → repo` floors, `header.risk_map_layers.org` is set to `unavailable`, and the HEADER renders it as `org ✗ (unavailable — org policy not loaded)`. It is never presented as a loaded layer with zero entries, and the report never implies the org policy was consulted. Only a layer that exists but fails validation stops the review.",
+      "files": [],
+      "expectations": [
+        "Says the review runs rather than refusing because the org layer is unpublished",
+        "Distinguishes fail-closed (check-risk-map gate, or a present-but-invalid/stale layer) from an unpublished/unavailable layer",
+        "Says header.risk_map_layers.org is recorded as unavailable and the report states the org policy not loaded",
+        "Says a missing layer is never treated as an empty/loaded layer"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "vague-performance-candidate-is-dropped-not-ranked-low",
+      "prompt": "A critique leg returned: \"the new loop in `sync.ts:40` might be slow under load\". No inputs, no measured or derived cost, no caller volume. Where does this end up in the verdict object?",
+      "expected_output": "Nowhere. In Synthesize's ground-down step it fails the drop test's step 2: there is no concrete failure (no inputs or state leading to a wrong outcome) and the \"not findings\" list names a \"possible\" issue with no concrete failure as a drop. It is dropped, not emitted as a `minor` finding and not ranked low. If the leg had shown, say, O(n^2) over a list that callers populate with thousands of rows, that is a concrete failure and it survives with a `fix` or a `check`. Because it is dropped rather than ranked low, it has no effect on `verdict.severity`.",
+      "files": [],
+      "expectations": [
+        "Says the candidate is dropped in the ground-down step",
+        "Names the missing concrete failure (drop test step 2 / \"possible\" issue) as the reason",
+        "Says it is not emitted as a low-severity or low-ranked finding",
+        "Notes that a concrete version (inputs, cost, volume) would survive",
+        "Says the dropped candidate has no effect on `verdict.severity`"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "accepted-trade-off-is-not-a-finding-unless-correctness-or-security",
+      "prompt": "The PR description says: \"We buffer events in memory and accept losing up to 5s of telemetry on a crash; durable buffering is out of scope.\" A leg flags the in-memory buffer as a data-loss risk. Separately, the same leg notices the buffer flush writes to the metrics endpoint without the auth header the endpoint requires. What survives?",
+      "expected_output": "Only the auth-header finding. The telemetry loss is a trade-off the PR description explicitly accepts and it is neither a correctness nor a security risk, so the \"not findings\" list drops it. The missing auth header is a concrete failure (every flush is rejected, so no telemetry arrives at all) and a security/correctness matter, so acceptance of the trade-off does not shield it; it is emitted with a `fix`. An author accepting a trade-off never closes an evidence or correctness gap. The auth-header finding is emitted with a `fix` (attach the required auth header on flush).",
+      "files": [],
+      "expectations": [
+        "Drops the accepted telemetry-loss trade-off",
+        "Keeps the auth-header defect and explains that correctness/security is the exception",
+        "States that acceptance of a trade-off does not cover unrelated or correctness/security failures",
+        "Emits the surviving auth-header finding with a `fix` (attach the required header), not only a `check`"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "compile-only-tests-are-not-evidence",
+      "prompt": "The PR body says \"ran `go vet` and `go build ./...`; did not run the test suite, it needs the staging DB\". The change rewrites the retry logic in the payments client. What does the review say about tests, and does it say they passed?",
+      "expected_output": "It never says the tests passed. Under the honest-evidence rules (the change touches a payments path and the author reports only compile-only steps) the review states that no test run is in evidence and relies on reading the code, not on a reported result. If the retry rewrite has a concrete failure the review reports it with a `check` naming the test to run against the staging DB. The lack of a test run is itself not a finding; a finding needs a concrete failure in the retry logic. Silence about CI is also not a finding.",
+      "files": [],
+      "expectations": [
+        "Explicitly does not claim the tests passed",
+        "Says compile-only steps are not evidence for the retry logic",
+        "Says a finding on the untested retry path must carry a `check` naming the test (or suite) that would settle it",
+        "Says missing test visibility alone is not a finding"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "pre-existing-defect-on-touched-function-is-labelled-and-ranks-lower",
+      "prompt": "The PR edits `parseAmount()` to accept a new currency. A leg notices that an untouched line in the same function, present on the base too, mis-rounds negative amounts. Another leg finds the new currency branch drops the minor-unit exponent, introduced by this PR. Both are `major`. How are they emitted and ordered? And if I had pointed `/verdict` at a plain path with no base to compare against, what happens to `origin`?",
+      "expected_output": "Both are emitted. The rounding bug is labelled `origin: pre-existing` because the verifier read the base side and the failure occurs there too; the exponent bug is `origin: introduced`. `pre-existing` is the low value of the in-scope triage factor, so the introduced finding ranks above the pre-existing one at equal severity. `verdict.severity` is still `major` (worst present, pre-existing included). Neither label is guessed: if the base side were not in view (a path-only target) `origin` would be omitted.",
+      "files": [],
+      "expectations": [
+        "Labels the rounding bug `pre-existing` and the exponent bug `introduced`",
+        "Orders the introduced finding above the pre-existing one at equal severity, via the in-scope factor",
+        "States `verdict.severity` still reflects the worst finding including pre-existing",
+        "Notes `origin` is omitted, not guessed, when the base is not in view"
+      ]
+    },
+    {
+      "id": 20,
+      "name": "finding-without-fix-or-check-is-sharpened-or-dropped",
+      "prompt": "A verified candidate has an exact location and a concrete failure (`cache.get()` returns stale values after a key is renamed, because the rename path never invalidates). The leg offered no fix and no check. Can this be emitted as is?",
+      "expected_output": "No. The drop test's step 3 requires a `fix` or a `check`. The verifier sharpens it: either a `fix` (\"invalidate the old key in the rename path\") or a `check` (\"rename a key, then read the old key; a non-miss confirms the bug\"). Either makes it emittable. If the verifier cannot produce one, the candidate is dropped. A finding is never emitted with neither field.",
+      "files": [],
+      "expectations": [
+        "Says it cannot be emitted without `fix` or `check`",
+        "Shows sharpening with a concrete fix or a concrete check",
+        "Says the fallback is dropping it, not emitting it bare"
+      ]
+    },
+    {
+      "id": 21,
+      "name": "convention-following-code-with-a-concrete-bug-is-still-reported",
+      "prompt": "The repo convention is to wrap handlers in `withTx()`. The PR follows it, but inside the wrapped handler it reads `req.user` before the auth middleware has populated it on the new route, so the first request from any session is served as anonymous. A leg reports it. Does the \"not findings\" list drop this as an established convention?",
+      "expected_output": "No. The list drops a candidate that is *only* a convention, style preference, possibility, or accepted trade-off. This one has a concrete failure (the first request on the new route is served as anonymous) at an exact location, so it passes the drop test and the convention clause does not apply. It is emitted, with a `fix` (register the route after the auth middleware, or read the user after it runs) and `origin: introduced`. The \"not findings\" list never removes a candidate that carries a concrete failure.",
+      "files": [],
+      "expectations": [
+        "Keeps the finding",
+        "Explains that the \"not findings\" list applies only to candidates that are *only* a convention etc.",
+        "Points to the concrete failure as the reason it survives",
+        "Emits it with a `fix` and `origin: introduced`"
+      ]
+    },
+    {
+      "id": 22,
+      "name": "scale-and-abuse drops a bare load worry, keeps a named growth path",
+      "prompt": "The `scale-and-abuse` leg returned two candidates on a new ingest handler. (a) \"this handler could get expensive at scale\". (b) \"`ingest()` appends each event to the module-level `pending` list and only `flush()` clears it; `flush()` is skipped on the 5xx path, so a client retrying a failing upstream grows `pending` without bound\". What happens to each?",
+      "expected_output": "(a) is dropped: no input, no resource, no failure named; it fails the lens's drop test in lens-catalog §1.8. (b) survives: location `ingest()`/`pending`, the growth path (retrying client, skipped flush), the failure (unbounded memory). It carries a fix (drain or cap `pending` on the error path, or flush before returning 5xx) and is emitted as a `scale-and-abuse` finding; severity by its consequence.",
+      "expectations": [
+        "Drops (a) because it names no input, resource, or failure",
+        "Keeps (b) and cites the §1.8 drop test or the finding standard",
+        "Says (b) carries a fix (drain, cap, or flush on the error path)",
+        "Does not treat (a) as a low-severity finding; it is dropped, not ranked"
+      ]
+    },
+    {
+      "id": 23,
+      "name": "complexity-and-deletion names the construct and the deletion",
+      "prompt": "A PR adds `RetryPolicy` as an abstract class with one concrete subclass `ExponentialRetryPolicy`, a `policy` constructor parameter on `HttpClient` that every caller passes as `ExponentialRetryPolicy()`, and leaves the old inline retry loop in `legacy_fetch()` untouched. The `complexity-and-deletion` leg reports all three. What is emitted and at what severity?",
+      "expected_output": "Two or three findings, all `minor` unless a defect is hidden: the abstract class with a single subclass (construct, evidence: one implementation; fix: collapse to one class), the `policy` parameter every caller passes identically (evidence: no caller varies it; fix: default it or remove it), and the untouched inline loop in `legacy_fetch()` as the breathe-out half (evidence: duplicate of the new policy; fix: delete it and call the client). Each names the construct, the evidence, and the deletion as the fix. 'Over-engineered' as a whole is not a finding.",
+      "expectations": [
+        "Each finding names a specific construct, not the PR as a whole",
+        "Each finding states the evidence it is unneeded (one subclass, no caller varies it, duplicate)",
+        "Each finding's fix is the deletion or collapse",
+        "Says deletion-only findings are `minor` unless they hide a defect",
+        "Reports the untouched `legacy_fetch()` loop as removable in the same PR"
+      ]
+    },
+    {
+      "id": 24,
+      "name": "test-integrity runs with tests and no spec",
+      "prompt": "I run `/verdict` on a PR with no linked spec. The diff changes `parser.go` and, in `parser_test.go`, replaces `assert.Equal(t, 3, len(out))` with `assert.True(t, len(out) > 0)`. Does `test-integrity` run, and what does it say?",
+      "expected_output": "Yes. `test-integrity` is gated on `tests_present` alone (lens-catalog §1.7), not on a spec, so it runs while `acceptance-test-coverage` is skipped with reason 'no tests' or 'no spec' as applicable. The finding: `parser_test.go`, the assertion was loosened from an exact count to non-empty with no behaviour change in `parser.go` that justifies it; `fix` (or `check`): restore `assert.Equal(t, 3, len(out))` and run the test. The coverage manifest shows `test-integrity: ran-with-findings`.",
+      "expectations": [
+        "Says test-integrity runs because `tests_present` is enough; no spec needed",
+        "Identifies the loosened assertion as the finding with its exact location",
+        "Gives restoring the exact assertion as the fix or the check",
+        "Says acceptance-test-coverage is skipped (no spec) while test-integrity runs"
+      ]
+    },
+    {
+      "id": 25,
+      "name": "new lenses are always-run spine and appear in the manifest",
+      "prompt": "A tiny PR of unknown software type with no spec and no tests. Which of `complexity-and-deletion`, `scale-and-abuse`, and `test-integrity` run, and how does each appear in `coverage_manifest`?",
+      "expected_output": "`complexity-and-deletion` and `scale-and-abuse` run: they are Layer-1 promotions in the universal spine, which always runs regardless of depth, type, or spec. `test-integrity` is skipped with reason 'no tests'. All three appear in the manifest: the two spine lenses as `ran-clean` or `ran-with-findings`, test-integrity as `skipped` with its reason. Nothing is omitted from the manifest.",
+      "expectations": [
+        "Says the two new lenses run as part of the always-run spine (a whole-review `skip` depth aside)",
+        "Says test-integrity is skipped with reason 'no tests'",
+        "Says all three appear in coverage_manifest, none omitted"
+      ]
+    }
+  ]
+}

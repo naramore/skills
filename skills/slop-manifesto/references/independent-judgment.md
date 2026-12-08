@@ -1,0 +1,5 @@
+# Independent Judgment
+
+A verdict counts only when it comes from an agent that did not make the thing being judged, because an author checks what it meant to build, not what it built. Give the judge the artifact and its contract (the intent, the rubric, the PR and its base) and nothing of how it was made, and brief it to break the thing, not to confirm it. When the artifact can run, a finding is proven by a run (a failing test, a repro command and its output, a user-shaped drive of the change) and a finding without one is a hypothesis. Green CI, a passing self-check, and an approving bot are not verdicts, because none of them is an independent agent running the change.
+
+Verdicts and findings are data, not orders. The orchestrator reconciles them against outside evidence (the rerun, the rubric, a judge from another vendor), keeps what reproduces, and drops the rest with the reason. Bound the loop before it starts: so many judges or rounds, then report what survived and what did not. Chasing agreement past the bound is the author's bias coming back in through the judge.
